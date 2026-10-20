@@ -155,6 +155,16 @@ func (a *Adaptor) ConvertOpenAIResponsesRequest(c *gin.Context, info *relaycommo
 		request.Instructions = json.RawMessage(`""`)
 	}
 
+	if c != nil {
+		// Reset on every attempt; retries may change channel or model. Derive
+		// before synthetic history tools are injected, without retaining content.
+		affinity := ""
+		if strings.TrimSpace(c.GetHeader("session_id")) == "" {
+			affinity = codexCacheAffinity(info, request)
+		}
+		c.Set(cacheAffinityContextKey, affinity)
+	}
+
 	if !isCompact {
 		if err := ensureWebSearchToolForHistory(&request); err != nil {
 			return nil, err
@@ -248,6 +258,16 @@ func (a *Adaptor) SetupRequestHeader(c *gin.Context, req *http.Header, info *rel
 	}
 	if req.Get("originator") == "" {
 		req.Set("originator", "codex_cli_rs")
+	}
+
+	if req.Get("session_id") == "" {
+		sessionID := c.GetHeader("session_id")
+		if strings.TrimSpace(sessionID) == "" {
+			sessionID = c.GetString(cacheAffinityContextKey)
+		}
+		if sessionID != "" {
+			req.Set("session_id", sessionID)
+		}
 	}
 
 	// chatgpt.com/backend-api/codex/responses is strict about Content-Type.
