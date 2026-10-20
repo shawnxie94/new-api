@@ -82,6 +82,7 @@ import {
   decodeBillingExprB64,
   getTieredBillingSummary,
   hasAnyCacheTokens,
+  isCacheUsageUnknown,
   isViolationFeeLog,
   getFirstResponseTimeColor,
   getResponseTimeColor,
@@ -432,10 +433,11 @@ function TokenBreakdown(props: { log: UsageLog; other: LogOtherData }) {
     value: completionTokens.toLocaleString(),
   })
 
-  if (cacheRead > 0) {
+  const cacheUsageUnknown = isCacheUsageUnknown(other)
+  if (cacheRead > 0 || cacheUsageUnknown) {
     rows.push({
       label: t('Cache Read'),
-      value: cacheRead.toLocaleString(),
+      value: cacheUsageUnknown ? t('Unknown') : cacheRead.toLocaleString(),
     })
   }
 

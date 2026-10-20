@@ -60,6 +60,7 @@ import {
   decodeBillingExprB64,
   getTieredBillingSummary,
   hasAnyCacheTokens,
+  isCacheUsageUnknown,
   parseLogOther,
   isViolationFeeLog,
   logTokenName,
@@ -744,6 +745,7 @@ export function useCommonLogsColumns(
             return <span className='text-muted-foreground text-xs'>-</span>
           }
 
+          const cacheUsageUnknown = isCacheUsageUnknown(other)
           const cacheReadTokens = other?.cache_tokens || 0
           const cacheWrite5m = other?.cache_creation_tokens_5m || 0
           const cacheWrite1h = other?.cache_creation_tokens_1h || 0
@@ -758,11 +760,16 @@ export function useCommonLogsColumns(
                 {promptTokens.toLocaleString()} /{' '}
                 {completionTokens.toLocaleString()}
               </span>
-              {(cacheReadTokens > 0 || cacheWriteTokens > 0) && (
+              {(cacheReadTokens > 0 ||
+                cacheWriteTokens > 0 ||
+                cacheUsageUnknown) && (
                 <div className='flex items-center gap-1 text-[11px]'>
-                  {cacheReadTokens > 0 && (
+                  {(cacheReadTokens > 0 || cacheUsageUnknown) && (
                     <span className='text-muted-foreground/60'>
-                      {t('Cache')}↓ {cacheReadTokens.toLocaleString()}
+                      {t('Cache')}↓{' '}
+                      {cacheUsageUnknown
+                        ? t('Unknown')
+                        : cacheReadTokens.toLocaleString()}
                     </span>
                   )}
                   {cacheWriteTokens > 0 && (

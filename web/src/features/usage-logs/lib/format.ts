@@ -346,6 +346,24 @@ export function hasAnyCacheTokens(
   )
 }
 
+/** Interrupted Responses streams can fall back to local estimates. Their
+ * default zero cache count is not evidence of an upstream cache miss.
+ */
+export function isCacheUsageUnknown(
+  other: LogOtherData | null | undefined
+): boolean {
+  if (other?.stream_status?.status !== 'error' || hasAnyCacheTokens(other)) {
+    return false
+  }
+  const isResponses =
+    other.request_path === '/v1/responses' ||
+    other.request_conversion?.includes('OpenAI Responses') === true
+  const total = other.input_tokens_total
+  const hasUpstreamTotal =
+    typeof total === 'number' && Number.isFinite(total) && total >= 0
+  return isResponses && !hasUpstreamTotal
+}
+
 export function getTieredBillingSummary(
   other: LogOtherData | null,
   modelName?: string

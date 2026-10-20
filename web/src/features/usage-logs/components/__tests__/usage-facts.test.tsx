@@ -221,6 +221,76 @@ test('shows explicitly free cache writes as zero in the tier table', () => {
   queryClient.clear()
 })
 
+describe('cache usage certainty', () => {
+  test('shows unknown cache usage for an interrupted Responses stream without upstream totals', () => {
+    const queryClient = renderDetails(
+      {
+        request_conversion: ['OpenAI Compatible', 'OpenAI Responses'],
+        stream_status: { status: 'error', end_reason: 'client_gone' },
+        cache_tokens: 0,
+      },
+      1000
+    )
+    expect(rowValue('Cache Read')).toBe('Unknown')
+    expect(rowValue('Input Tokens')).toBe('1,000')
+    queryClient.clear()
+  })
+
+  test('retains reported cache tokens when an interrupted stream has cache usage', () => {
+    const queryClient = renderDetails(
+      {
+        request_path: '/v1/responses',
+        stream_status: { status: 'error', end_reason: 'client_gone' },
+        cache_tokens: 300,
+      },
+      1000
+    )
+    expect(rowValue('Cache Read')).toBe('300')
+    expect(screen.queryByText('Unknown')).toBeNull()
+    queryClient.clear()
+  })
+
+  test('keeps a reliable zero-cache report known even when the stream later disconnects', () => {
+    const queryClient = renderDetails(
+      {
+        request_path: '/v1/responses',
+        stream_status: { status: 'error', end_reason: 'client_gone' },
+        cache_tokens: 0,
+        input_tokens_total: 1000,
+      },
+      1000
+    )
+    expect(screen.queryByText('Unknown')).toBeNull()
+    queryClient.clear()
+  })
+
+  test('does not infer Responses cache certainty for other protocol streams', () => {
+    const queryClient = renderDetails(
+      {
+        request_path: '/v1/messages',
+        stream_status: { status: 'error', end_reason: 'client_gone' },
+        cache_tokens: 0,
+      },
+      1000
+    )
+    expect(screen.queryByText('Unknown')).toBeNull()
+    queryClient.clear()
+  })
+
+  test('does not label a completed zero-cache request as unknown', () => {
+    const queryClient = renderDetails(
+      {
+        request_path: '/v1/responses',
+        stream_status: { status: 'ok', end_reason: 'eof' },
+        cache_tokens: 0,
+      },
+      1000
+    )
+    expect(screen.queryByText('Unknown')).toBeNull()
+    queryClient.clear()
+  })
+})
+
 describe('usage facts billing details', () => {
   test('shows the settled image count and a per-image price', () => {
     const queryClient = renderDetails({
